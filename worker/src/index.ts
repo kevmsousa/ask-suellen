@@ -90,13 +90,21 @@ export class Room extends DurableObject<Env> {
       this.broadcast(msg);
       // A voz é gerada uma única vez aqui e enviada a todos da sala.
       let audio: string | null = null;
-      try {
-        const { GEMINI_API_KEY, TTS_MODEL, TTS_VOICE } = this.env;
-        audio = await synthesize(String(msg.text).slice(0, 600), GEMINI_API_KEY, TTS_MODEL, TTS_VOICE);
-      } catch (e) {
-        console.error(e); // o navegador usa a voz local como reserva
+      let ttsError: string | undefined;
+      const { GEMINI_API_KEY, TTS_MODEL, TTS_VOICE } = this.env;
+      const text = String(msg.text).slice(0, 600);
+      const models = [...new Set([TTS_MODEL || 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'])];
+      for (const model of models) {
+        try {
+          audio = await synthesize(text, GEMINI_API_KEY, model, TTS_VOICE);
+          ttsError = undefined;
+          break;
+        } catch (e) {
+          ttsError = e instanceof Error ? e.message : String(e);
+          console.error(`TTS (${model}) failed:`, e); // tenta o próximo modelo ou usa a voz local como reserva
+        }
       }
-      this.broadcast({ type: 'voice', id: msg.id, text: msg.text, lang: msg.lang, audio });
+      this.broadcast({ type: 'voice', id: msg.id, text: msg.text, lang: msg.lang, audio, ttsError });
     }
   }
 

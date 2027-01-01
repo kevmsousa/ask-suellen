@@ -110,7 +110,10 @@ function onMessage(m: any, mesh: Mesh) {
     addCaption(m.id, 'Suellen', m.text);
     context.push(`Suellen: ${m.text}`);
     lastActivity = Date.now();
-  } else if (m.type === 'voice') speak(m.audio, m.text, m.lang);
+  } else if (m.type === 'voice') {
+    if (m.ttsError) console.warn('Gemini TTS fallback:', m.ttsError);
+    speak(m.audio, m.text, m.lang);
+  }
   else if (m.type === 'full') status('Esta sala já tem 5 pessoas.');
 }
 

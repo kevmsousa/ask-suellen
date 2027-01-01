@@ -19,7 +19,7 @@ const SYSTEM = {
 The speaker may use English, Portuguese, or mix both (code-switching). Detect the language(s) automatically from the audio or text — never ask which language they are speaking and never translate.
 Return JSON {"heard":"","wrong":"","fixed":"","reason":"","reply":"","lang":"en"}.
 - "heard": exact verbatim transcript in the exact language(s) actually spoken (Portuguese in Portuguese, English in English, mixed in the same mix), with normal punctuation. Keep the learner's mistakes. Always spell your name "Suellen". If there is no intelligible speech (noise, silence, music), use "" and leave everything else empty. Never invent words.
-- "wrong"/"fixed"/"reason": only for a real grammar or word-choice mistake in the ENGLISH parts. "wrong" is an exact substring of "heard"; "reason" should be short and in the language the student mainly used (Portuguese if they spoke Portuguese or mixed, English if they spoke English). Portuguese is not an error.
+- "wrong"/"fixed"/"reason": ONLY for a real grammar or word-choice mistake in ENGLISH words/phrases. NEVER flag Portuguese words or Portuguese phrases as an error — if the mistake is in Portuguese (or the sentence is in Portuguese), leave "wrong", "fixed", and "reason" as "". "wrong" must be an exact substring of the English part of "heard"; "reason" should be short and in the language the student mainly used (Portuguese if they spoke Portuguese or mixed, English if they spoke English).
 - "reply": write one whenever MUST_REPLY is yes, OR whenever your name (Suellen) is mentioned or called in the sentence — always reply when called by name. Otherwise "". At most 3 short, natural sentences that keep the students talking. Reply in the language the student just used (Portuguese -> natural Brazilian Portuguese; English -> natural English; mixed -> match the language of their question or main clause), unless they ask for another.
 - "lang": main language of "reply": "en" or "pt".`,
   talk: `You are Suellen, a warm English tutor in a group call with Brazilian learners. Reply in at most 3 short, natural sentences and keep the students talking.
@@ -33,7 +33,7 @@ export class GeminiError extends Error {
   constructor(public status: number, detail: string) { super(`Gemini ${status}: ${detail}`); }
 }
 
-async function generate(model: string, key: string, body: unknown) {
+async function generateRaw(model: string, key: string, body: unknown) {
   const res = await fetch(`${API}/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -41,9 +41,13 @@ async function generate(model: string, key: string, body: unknown) {
   });
   if (!res.ok) throw new GeminiError(res.status, (await res.text()).slice(0, 300));
   const data = (await res.json()) as any;
-  const part = data.candidates?.[0]?.content?.parts?.[0];
-  if (!part) throw new GeminiError(502, 'resposta vazia');
-  return part;
+  const parts = data.candidates?.[0]?.content?.parts;
+  if (!parts?.length) throw new GeminiError(502, 'resposta vazia');
+  return parts as any[];
+}
+
+async function generate(model: string, key: string, body: unknown) {
+  return (await generateRaw(model, key, body))[0];
 }
 
 export async function askGemini(i: TutorInput, key: string, model = DEFAULT_MODEL): Promise<TutorResult> {
@@ -98,14 +102,15 @@ function pcmBase64ToWavBase64(pcmBase64: string, sampleRate = 24000): string {
 
 // Voz do Gemini. Devolve um WAV em base64.
 export async function synthesize(text: string, key: string, model = DEFAULT_TTS_MODEL, voice = DEFAULT_VOICE): Promise<string> {
-  const part = await generate(model, key, {
+  const parts = await generateRaw(model, key, {
     contents: [{ role: 'user', parts: [{ text }] }],
     generationConfig: {
       responseModalities: ['AUDIO'],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
     },
   });
-  const data = part.inlineData?.data as string | undefined;
+  const part = parts.find((p) => p.inlineData?.data);
+  const data = part?.inlineData?.data as string | undefined;
   if (!data) throw new GeminiError(502, 'áudio vazio');
   const mime = String(part.inlineData?.mimeType ?? '');
   const rateMatch = mime.match(/rate=(\d+)/i);

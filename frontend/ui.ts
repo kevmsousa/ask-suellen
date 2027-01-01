@@ -26,13 +26,20 @@ export function tile(id: string, name: string, stream?: MediaStream, local = fal
 export const removeTile = (id: string) => document.getElementById(`peer-${id}`)?.remove();
 
 export function addCaption(id: string, name: string, text: string) {
-  if (document.getElementById(`cap-${id}`)) return;
+  const existing = document.getElementById(`cap-${id}`);
+  if (existing) {
+    existing.querySelector('p')!.textContent = text;
+    existing.scrollIntoView({ block: 'nearest' });
+    return;
+  }
   const item = el('li');
   item.id = `cap-${id}`;
   item.append(el('strong', '', name), el('p', '', text));
   $('#captions').append(item);
   item.scrollIntoView({ block: 'nearest' });
 }
+
+export const removeCaption = (id: string) => document.getElementById(`cap-${id}`)?.remove();
 
 export function markCorrection(id: string, c: TutorResult) {
   const p = document.querySelector(`#cap-${CSS.escape(id)} p`);

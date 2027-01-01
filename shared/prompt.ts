@@ -57,7 +57,11 @@ export async function askGemini(i: TutorInput, key: string, model = DEFAULT_MODE
   const part = await generate(model, key, {
     systemInstruction: { parts: [{ text: SYSTEM[i.mode] }] },
     contents: [{ role: 'user', parts }],
-    generationConfig: { responseMimeType: 'application/json' },
+    generationConfig: {
+      responseMimeType: 'application/json',
+      thinkingConfig: { thinkingLevel: 'minimal' },
+      maxOutputTokens: i.mode === 'talk' ? 180 : 300,
+    },
   });
   return JSON.parse(part.text);
 }

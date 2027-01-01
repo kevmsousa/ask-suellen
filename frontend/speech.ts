@@ -3,10 +3,10 @@
 
 const RATE = 16000;
 const FRAME = 800; // 50 ms
-const PRE_ROLL = 8; // 400 ms guardados antes de a fala começar
-const END_SILENCE = 18; // 900 ms de silêncio encerram a fala
+const PRE_ROLL = 6; // 300 ms guardados antes de a fala começar
+const END_SILENCE = 10; // 500 ms de silêncio encerram a fala
 const MAX_FRAMES = 500; // 25 s
-const MIN_VOICED = 5; // 250 ms; menos que isso é ruído
+const MIN_VOICED = 4; // 200 ms; menos que isso é ruído
 
 const WORKLET = `registerProcessor('frames', class extends AudioWorkletProcessor {
   buf = new Float32Array(${FRAME}); n = 0;

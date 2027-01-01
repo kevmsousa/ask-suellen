@@ -2,7 +2,7 @@ import './style.css';
 import { Mesh } from './webrtc';
 import { endHold, hasHoldSpeech, initListener, isSpeaking, listen, speak, startHold, type Utterance } from './speech';
 import { askTutor, WORKER_URL } from './tutorEngine';
-import { $, addCaption, markCorrection, removeTile, status, tile } from './ui';
+import { $, addCaption, markCorrection, removeCaption, removeTile, status, tile } from './ui';
 
 const params = new URLSearchParams(location.search);
 const initialRoom = params.get('sala')?.replace(/[^\w-]/g, '') ?? '';
@@ -46,26 +46,30 @@ async function talk(text: string) {
 
 // Uma fala (áudio) ou frase digitada: vira legenda, correção e, se for o caso, resposta.
 async function process(input: { audio?: string; text?: string; mustReply: boolean }) {
+  const id = crypto.randomUUID();
+  if (input.audio) addCaption(id, myName, '…');
   if (input.mustReply) status('Suellen está pensando…');
   try {
     const r = await askTutor({ mode: 'listen', ...input, speaker: myName, history: context.slice(-12) });
     const heard = (input.text ?? r.heard ?? '').trim();
     if (!heard) {
+      if (input.audio) removeCaption(id);
       if (input.mustReply) status('Não entendi. Aperte o botão e fale de novo.');
       return;
     }
-    const id = crypto.randomUUID();
     lastSentence = heard;
+    addCaption(id, myName, heard);
     send({ type: 'caption', id, text: heard });
     if (r.wrong) send({ type: 'correction', id, wrong: r.wrong, fixed: r.fixed, reason: r.reason });
     // Sem o botão, só responde se o nome dela foi dito.
     const calledByName = WAKE.test(heard);
     if (input.mustReply || calledByName) {
       if (r.reply) reply(r.reply, r.lang);
-      else if (calledByName) await talk(heard);
+      else if (calledByName) talk(heard);
     }
     status('');
   } catch (e) {
+    if (input.audio) removeCaption(id);
     problem(e);
   }
 }

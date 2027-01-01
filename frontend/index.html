@@ -11,11 +11,18 @@
     <h1>Ask Suellen</h1>
     <p>Pratique inglês em grupo, com uma tutora na sala.</p>
     <label>Seu nome <input id="name" required maxlength="30"></label>
+    <label>Código da sala <span class="hint">(deixe vazio para criar uma nova)</span>
+      <input id="room-code" maxlength="40" pattern="[\w-]{4,40}" placeholder="Ex: ingles-1 (ou vazio)">
+    </label>
     <button>Entrar na sala</button>
   </form>
 
   <main id="call" hidden>
     <section class="stage">
+      <div class="room-bar">
+        <span>Sala: <strong id="room-label"></strong></span>
+        <button id="copy-code" type="button">Copiar código</button>
+      </div>
       <div id="grid">
         <figure class="tile suellen"><span aria-hidden="true">S</span><figcaption>Suellen, tutora</figcaption></figure>
       </div>

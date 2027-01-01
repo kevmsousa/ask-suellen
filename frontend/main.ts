@@ -5,11 +5,11 @@ import { askTutor, WORKER_URL } from './tutorEngine';
 import { $, addCaption, markCorrection, removeTile, status, tile } from './ui';
 
 const params = new URLSearchParams(location.search);
-const room = params.get('sala')?.replace(/[^\w-]/g, '') || crypto.randomUUID().slice(0, 8);
-params.set('sala', room);
-history.replaceState(null, '', `?${params}`);
+const initialRoom = params.get('sala')?.replace(/[^\w-]/g, '') ?? '';
+let room = initialRoom.length >= 4 ? initialRoom.slice(0, 40) : '';
+if (room) $<HTMLInputElement>('#room-code').value = room;
 
-const WAKE = /\b(su+[eé]l+e[nm]|swell?en)\b/i;
+const WAKE = /\b(su+[\s-]?[eé]l+e[nm]|swell?en|sue[\s-]?ellen|so[\s-]?ellen)\b/i;
 const context: string[] = [];
 const ids = new Set<string>();
 let ws: WebSocket;
@@ -59,7 +59,11 @@ async function process(input: { audio?: string; text?: string; mustReply: boolea
     send({ type: 'caption', id, text: heard });
     if (r.wrong) send({ type: 'correction', id, wrong: r.wrong, fixed: r.fixed, reason: r.reason });
     // Sem o botão, só responde se o nome dela foi dito.
-    if (r.reply && (input.mustReply || WAKE.test(heard))) reply(r.reply, r.lang);
+    const calledByName = WAKE.test(heard);
+    if (input.mustReply || calledByName) {
+      if (r.reply) reply(r.reply, r.lang);
+      else if (calledByName) await talk(heard);
+    }
     status('');
   } catch (e) {
     problem(e);
@@ -116,6 +120,17 @@ async function getMedia() {
 
 async function join() {
   myName = $<HTMLInputElement>('#name').value.trim() || 'Student';
+  const rawCode = $<HTMLInputElement>('#room-code').value.trim().replace(/[^\w-]/g, '');
+  if (rawCode && rawCode.length < 4) {
+    status('');
+    alert('O código da sala precisa ter pelo menos 4 letras ou números.');
+    return;
+  }
+  room = rawCode ? rawCode.slice(0, 40) : crypto.randomUUID().slice(0, 8);
+  params.set('sala', room);
+  history.replaceState(null, '', `?${params}`);
+  $('#room-label').textContent = room;
+
   $('#lobby').hidden = true;
   $('#call').hidden = false;
   const stream = await getMedia();
@@ -212,6 +227,10 @@ $('#lobby').onsubmit = (e) => { e.preventDefault(); join(); };
 $('#copy').onclick = async () => {
   await navigator.clipboard.writeText(location.href);
   status('Link copiado.');
+};
+$('#copy-code').onclick = async () => {
+  await navigator.clipboard.writeText(room);
+  status(`Código "${room}" copiado.`);
 };
 $('#doubt').onclick = () =>
   talk(lastSentence ? `Suellen, explica em português se há algo a melhorar em: "${lastSentence}"` : 'Suellen, I have a question.');

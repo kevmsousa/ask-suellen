@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask Suellen: conversação em inglês</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@700&display=swap">
+</head>
+<body>
+  <form id="lobby">
+    <h1>Ask Suellen</h1>
+    <p>Pratique inglês em grupo, com uma tutora na sala.</p>
+    <label>Seu nome <input id="name" required maxlength="30"></label>
+    <button>Entrar na sala</button>
+  </form>
+
+  <main id="call" hidden>
+    <section class="stage">
+      <div id="grid">
+        <figure class="tile suellen"><span aria-hidden="true">S</span><figcaption>Suellen, tutora</figcaption></figure>
+      </div>
+      <nav>
+        <button id="mic" aria-pressed="true">Microfone</button>
+        <button id="cam" aria-pressed="true">Câmera</button>
+        <button id="call-suellen" title="Clique: ela responde a próxima frase. Segure: fale e solte.">Chamar Suellen</button>
+        <button id="doubt">Tirar dúvida</button>
+        <button id="copy">Copiar link</button>
+        <button id="leave">Sair</button>
+      </nav>
+      <p id="status" role="status"></p>
+    </section>
+    <aside>
+      <h2>Conversa</h2>
+      <ul id="captions" aria-live="polite"></ul>
+      <form id="typed"><input id="sentence" aria-label="Digite uma frase" placeholder="Ou digite uma frase"><button>Enviar</button></form>
+    </aside>
+  </main>
+  <script type="module" src="/main.ts"></script>
+</body>
+</html>

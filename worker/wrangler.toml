@@ -1,0 +1,19 @@
+name = "ask-suellen"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Troque SEU-USUARIO pelo seu usuário do GitHub (sem barra no final).
+ALLOWED_ORIGINS = "http://localhost:5173,https://kevmsousa.github.io"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+TTS_MODEL = "gemini-3.8-flash-lite-tts"
+# Voz da Suellen. Outras opções: Kore, Leda, Sulafat, Zephyr, Callirrhoe.
+TTS_VOICE = "Aoede"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

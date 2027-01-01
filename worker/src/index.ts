@@ -95,14 +95,18 @@ export class Room extends DurableObject<Env> {
       const text = String(msg.text).slice(0, 600);
       const models = [...new Set([TTS_MODEL || 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'])];
       for (const model of models) {
-        try {
-          audio = await synthesize(text, GEMINI_API_KEY, model, TTS_VOICE);
-          ttsError = undefined;
-          break;
-        } catch (e) {
-          ttsError = e instanceof Error ? e.message : String(e);
-          console.error(`TTS (${model}) failed:`, e); // tenta o próximo modelo ou usa a voz local como reserva
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            audio = await synthesize(text, GEMINI_API_KEY, model, TTS_VOICE);
+            ttsError = undefined;
+            break;
+          } catch (e) {
+            ttsError = e instanceof Error ? e.message : String(e);
+            console.error(`TTS (${model}, attempt ${attempt + 1}) failed:`, e);
+            if (attempt === 0) await new Promise((r) => setTimeout(r, 400));
+          }
         }
+        if (audio) break;
       }
       this.broadcast({ type: 'voice', id: msg.id, text: msg.text, lang: msg.lang, audio, ttsError });
     }

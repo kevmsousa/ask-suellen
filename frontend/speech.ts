@@ -168,6 +168,13 @@ function base64ToWavUrl(base64: string): string {
   return URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
 }
 
+function pickFemaleVoice(lang: 'en' | 'pt'): SpeechSynthesisVoice | undefined {
+  const prefix = lang === 'pt' ? 'pt' : 'en';
+  const voices = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(prefix));
+  const femaleHint = /(francisca|maria|luciana|thalita|raquel|helena|aria|jenny|zira|samantha|victoria|karen|female|natural)/i;
+  return voices.find((v) => femaleHint.test(v.name)) ?? voices[0];
+}
+
 // Toca a voz do Gemini; se ela falhar (limite de uso), usa a voz do navegador.
 export function speak(audio: string | null, text: string, lang: 'en' | 'pt') {
   if (holding) return; // não interrompe quem está segurando o botão; a legenda já apareceu
@@ -177,6 +184,8 @@ export function speak(audio: string | null, text: string, lang: 'en' | 'pt') {
   const local = () => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang === 'pt' ? 'pt-BR' : 'en-US';
+    const voice = pickFemaleVoice(lang);
+    if (voice) u.voice = voice;
     u.onend = u.onerror = () => { speaking = false; };
     speechSynthesis.speak(u);
   };

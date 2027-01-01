@@ -99,6 +99,9 @@ function pcmBase64ToWavBase64(pcmBase64: string, sampleRate = 24000): string {
 // Voz do Gemini. Devolve um WAV em base64.
 export async function synthesize(text: string, key: string, model = DEFAULT_TTS_MODEL, voice = DEFAULT_VOICE): Promise<string> {
   const part = await generate(model, key, {
+    systemInstruction: {
+      parts: [{ text: 'Read the text aloud verbatim in a consistent, warm, natural female voice. Never alter the text or switch voice persona.' }],
+    },
     contents: [{ role: 'user', parts: [{ text }] }],
     generationConfig: {
       responseModalities: ['AUDIO'],

@@ -6,7 +6,7 @@ compatibility_date = "2026-12-01"
 # Troque SEU-USUARIO pelo seu usuário do GitHub (sem barra no final).
 ALLOWED_ORIGINS = "http://localhost:5173,https://kevmsousa.github.io"
 GEMINI_MODEL = "gemini-3.5-flash-lite"
-TTS_MODEL = "gemini-3.8-flash-lite-tts"
+TTS_MODEL = "gemini-3.8-flash-tts"
 # Voz da Suellen. Outras opções: Kore, Leda, Sulafat, Zephyr, Callirrhoe.
 TTS_VOICE = "Aoede"
 
